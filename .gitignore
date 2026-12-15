@@ -1,0 +1,54 @@
+# ==============================================================================
+# .gitignore - Enterprise Agentic Knowledge Assistant
+# ==============================================================================
+
+# --- Environment & Secrets (giữ lại .env.example) ---
+.env
+.env.local
+.env.*.local
+
+# --- Python Bytecode & Caches ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+build/
+dist/
+
+# --- Virtual Environments ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- Testing & Coverage Caches ---
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# --- Vector DB & Runtime Generated State (tái tạo tự động từ tailieu/) ---
+chromaBD/
+
+# --- Raw Documents & Internship Handouts (giữ thư mục tailieu/ trống qua .gitkeep) ---
+tailieu/*
+!tailieu/.gitkeep
+Bài tập từng tuần.md
+Yêu cầu bài tập lớn.md
+hướng dẫn nộp git nhóm/
+
+# --- Logs & Temporary Files ---
+*.log
+*.tmp
+temp_*
+
+# --- OS & IDE Metadata ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
