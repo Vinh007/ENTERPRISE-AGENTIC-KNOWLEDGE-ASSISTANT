@@ -1,0 +1,167 @@
+{
+  "_comment": "TẬP TIN CẤU HÌNH CÁC Ý ĐỊNH ĐỊNH TUYẾN THÔNG MINH (SEMANTIC INTENT ROUTER). Người dùng có thể tùy biến thêm bớt utterances và responses mà không cần sửa code Python.",
+  "intents": {
+    "GREETING_CHITCHAT": {
+      "description": "Các câu chào hỏi xã giao, cảm ơn, hỏi thăm giới thiệu trợ lý",
+      "threshold": 0.60,
+      "utterances": [
+        "hello",
+        "hi",
+        "hello assistant",
+        "hi assistant",
+        "hey there",
+        "greetings",
+        "good morning",
+        "good afternoon",
+        "good evening",
+        "how are you",
+        "who are you",
+        "what can you do",
+        "thank you",
+        "thanks a lot",
+        "goodbye",
+        "bye",
+        "xin chào",
+        "chào bạn",
+        "chào bot",
+        "chào bot nhé",
+        "chào trợ lý",
+        "alo bạn ơi",
+        "bạn là ai",
+        "bạn có thể làm được gì",
+        "cảm ơn bạn",
+        "cảm ơn nhé",
+        "cảm ơn bạn nhiều",
+        "ok, thanks",
+        "tạm biệt",
+        "hẹn gặp lại"
+      ],
+      "responses": [
+        "Hello! I am your Enterprise Agentic Knowledge Assistant. I can assist you with enterprise documentation, technical specifications, cross-project comparisons, error code diagnostics, and calculations. How may I help you today?",
+        "Xin chào! Tôi là Enterprise Knowledge Assistant, sẵn sàng hỗ trợ bạn tra cứu tài liệu kỹ thuật, kiến trúc hệ thống và giải đáp thắc mắc.",
+        "Chào bạn! Rất vui được hỗ trợ bạn. Bạn cần tìm kiếm thông tin về dự án hay tài liệu nào hôm nay?",
+        "Hello! How can I help you explore our enterprise knowledge base today?"
+      ]
+    },
+    "ENTERPRISE_RAG": {
+      "description": "Tra cứu tài liệu kỹ thuật nội bộ, mã lỗi, dự án, thông số hệ thống",
+      "threshold": 0.58,
+      "utterances": [
+        "what database does project a use",
+        "what database does project a use for transactional data",
+        "database system in project b",
+        "how to resolve err-auth-105",
+        "explain jwt authentication in project a",
+        "troubleshooting guide for err-1002",
+        "compare architecture between project a and project b",
+        "dự án a sử dụng cơ sở dữ liệu gì",
+        "hệ quản trị csdl của project b",
+        "mã lỗi ERR-AUTH-105 là gì",
+        "cách khắc phục lỗi xác thực jwt",
+        "so sánh kiến trúc giữa project a và project b",
+        "yêu cầu bảo mật REQ-AUTH-015",
+        "chi tiết kỹ thuật của hệ thống",
+        "tell me about project a architecture",
+        "system requirements and specifications"
+      ]
+    },
+    "MATH_CALCULATION": {
+      "description": "Phép tính số học thuần túy, tính toán giá trị biểu thức",
+      "threshold": 0.60,
+      "utterances": [
+        "calculate (150 * 12) + 450",
+        "what is 50 * 20 + 500",
+        "compute 827 * 123",
+        "tính phép tính 150 * 12 + 450",
+        "tính giá trị biểu thức",
+        "phép cộng trừ nhân chia số học",
+        "calculate 100 / 4 + 75",
+        "calculate 827 * 123",
+        "compute mathematical formula"
+      ]
+    },
+    "REPOSITORY_OPS": {
+      "description": "Các yêu cầu xem danh sách tệp, tóm tắt tổng thể kho tài liệu",
+      "threshold": 0.60,
+      "utterances": [
+        "list all files in repository",
+        "what documents are available",
+        "show files in tailieu",
+        "summarize knowledge base documents",
+        "kho có những tài liệu nào",
+        "liệt kê danh sách tệp tài liệu",
+        "tổng hợp các tài liệu hiện có trong kho",
+        "có những file nào trong hệ thống",
+        "list repository files",
+        "show available files",
+        "list all documnets"
+      ]
+    },
+    "GENERAL_KNOWLEDGE": {
+      "description": "Kiến thức lập trình phổ thông không thuộc tài liệu nội bộ",
+      "threshold": 0.65,
+      "utterances": [
+        "what is python",
+        "python programming language overview",
+        "explain docker container architecture",
+        "what is rest api",
+        "object oriented programming concepts",
+        "python là gì",
+        "python là ngôn ngữ lập trình gì",
+        "python là ngôn ngữ gì và có những đặc điểm nổi bật nào",
+        "giải thích khái niệm container docker",
+        "lập trình hướng đối tượng là gì",
+        "lập trình hướng đối tượng oop là gì",
+        "nguyên lý hoạt động của rest api",
+        "thuật toán sắp xếp nhanh quicksort",
+        "how does microservices architecture work"
+      ]
+    },
+    "DOCUMENT_READ": {
+      "description": "Yêu cầu đọc toàn bộ nội dung tệp tin hoặc xem toàn văn tài liệu cụ thể",
+      "threshold": 0.60,
+      "utterances": [
+        "please read the entire content of the file to me",
+        "please read the entire content of the file",
+        "read the entire content of file",
+        "read the whole document",
+        "read full file content",
+        "read file <filename>",
+        "read content of file",
+        "show me the full text of file",
+        "display entire document",
+        "đọc toàn bộ nội dung file tài liệu cho tôi",
+        "đọc toàn bộ nội dung file",
+        "đọc nội dung file",
+        "đọc toàn bộ file",
+        "cho tôi xem toàn văn tài liệu",
+        "đọc toàn văn tệp",
+        "nội dung đầy đủ của file",
+        "xem chi tiết toàn bộ tài liệu",
+        "đọc toàn bộ tài liệu"
+      ]
+    },
+    "DOCUMENT_SUMMARY": {
+      "description": "Yêu cầu tóm tắt, tổng hợp nội dung hoặc cấu trúc của một tài liệu cụ thể",
+      "threshold": 0.60,
+      "utterances": [
+        "Summary of the document",
+        "Summary of document",
+        "summarize the document for me",
+        "summarize the document",
+        "summarize file <filename>",
+        "give me an executive summary of the document",
+        "summarize this document",
+        "overview of file <filename>",
+        "document summary of file",
+        "tóm tắt tài liệu <tên_tài_liệu>",
+        "tóm tắt nội dung file tài liệu",
+        "tổng hợp nội dung tài liệu này cho tôi",
+        "tóm tắt tệp tin",
+        "bản tóm tắt của tài liệu",
+        "tổng kết nội dung file",
+        "tóm tắt cấu trúc tài liệu"
+      ]
+    }
+  }
+}
