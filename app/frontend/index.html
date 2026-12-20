@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enterprise Assistant</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- Markdown Parser -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+
+<body>
+  <div class="app-layout">
+    <!-- SIDEBAR (QUẢN LÝ LỊCH SỬ PHIÊN CHAT) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <span class="brand-badge-ai">AI</span>
+          <span class="brand-title">Enterprise Assistant</span>
+        </div>
+        <button id="btn-new-chat" class="btn-new-chat" title="Tạo phiên hội thoại mới">
+          <span class="btn-icon">+</span>
+          <span>Đoạn chat mới</span>
+        </button>
+      </div>
+
+      <!-- SESSIONS LIST -->
+      <div class="sidebar-section">
+        <div class="section-header-row">
+          <span class="section-label">GẦN ĐÂY</span>
+          <div class="section-actions">
+            <span id="session-count" class="counter-badge">1</span>
+            <button id="btn-clear-sessions" class="btn-clear-all" title="Xóa toàn bộ lịch sử các phiên">Xóa tất
+              cả</button>
+          </div>
+        </div>
+        <div id="session-list" class="session-list">
+          <div class="session-item active" data-id="default">
+            <span class="session-icon">💬</span>
+            <span class="session-label">Phiên hiện tại</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIDEBAR FOOTER -->
+      <div class="sidebar-footer">
+        <div class="system-status-row">
+          <span class="status-dot online"></span>
+          <span id="system-status-text">Sẵn sàng</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WRAPPER -->
+    <div class="main-wrapper">
+      <!-- TOP NAVIGATION BAR -->
+      <header class="top-nav">
+        <div class="nav-left">
+          <button id="btn-toggle-sidebar" class="btn-nav-icon" title="Ẩn/Hiện thanh bên">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+            </svg>
+          </button>
+          <span class="nav-brand-title">Enterprise Assistant</span>
+        </div>
+
+        <!-- 2 TAB VIÊN THUỐC TRUNG TÂM -->
+        <div class="nav-center">
+          <div class="pill-tabs-container">
+            <button id="tab-btn-chat" class="pill-tab active" title="Màn hình trò chuyện">
+              <span class="tab-icon">💬</span>
+              <span>Trò chuyện</span>
+            </button>
+            <button id="tab-btn-docs" class="pill-tab" title="Kho tài liệu tri thức">
+              <span class="tab-icon">📄</span>
+              <span>Tài liệu</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- CONTROLS PHẢI -->
+        <div class="nav-right">
+          <!-- GẠT SSE STREAMING -->
+          <label class="stream-toggle" title="Bật/Tắt truyền phát thời gian thực SSE">
+            <input type="checkbox" id="chk-streaming" checked>
+            <span class="slider"></span>
+            <span class="stream-text">Streaming</span>
+          </label>
+
+          <!-- NÚT METRICS -->
+          <button id="btn-view-metrics" class="btn-nav-icon" title="Xem chỉ số giám sát vận hành (P50/P95)">
+            📊
+          </button>
+
+          <!-- NÚT ĐỔI THEME SÁNG / TỐI -->
+          <button id="btn-theme-toggle" class="btn-nav-icon" title="Chuyển chế độ Sáng / Tối">
+            🌙
+          </button>
+        </div>
+      </header>
+
+      <!-- TAB 1: MÀN HÌNH TRÒ CHUYỆN (CHAT VIEW) -->
+      <main id="view-chat" class="tab-view active">
+        <!-- MESSAGES AREA -->
+        <div class="messages-area" id="messages-container">
+          <!-- BANNER CHÀO MỪNG TỐI GIẢN -->
+          <div class="welcome-container" id="welcome-banner">
+            <div class="welcome-icon-box">🏢</div>
+            <h2 class="welcome-heading">Enterprise Assistant</h2>
+            <p class="welcome-subtext">Trợ lý AI doanh nghiệp với khả năng suy luận đa bước và tổng hợp tri thức từ
+              nhiều nguồn tài liệu.
+            </p>
+          </div>
+        </div>
+
+        <!-- INPUT BAR DƯỚI CÙNG -->
+        <div class="chat-input-container">
+          <form id="chat-form" class="chat-input-box">
+            <textarea id="user-input" placeholder="Nhập câu hỏi tra cứu tài liệu..." rows="1" required></textarea>
+            <button type="submit" id="btn-send" class="btn-send" title="Gửi tin nhắn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </form>
+          <div class="chat-input-hint">
+            Nhấn <code>Enter</code> để gửi, <code>Shift + Enter</code> để xuống dòng. Dữ liệu lưu trên RAM và tự hủy khi
+            đóng tab.
+          </div>
+        </div>
+      </main>
+
+      <!-- TAB 2: KHO TÀI LIỆU (DOCUMENTS HUB) -->
+      <main id="view-docs" class="tab-view" style="display: none;">
+        <div class="docs-dashboard">
+          <!-- DASHBOARD HEADER -->
+          <div class="docs-dashboard-header">
+            <div>
+              <h2 class="docs-heading">Kho Tài liệu Tri thức Doanh nghiệp</h2>
+              <p class="docs-subtext">Quản lý và lập chỉ mục các tệp tài liệu trong hệ thống.
+              </p>
+            </div>
+            <div class="docs-header-actions">
+              <div class="docs-stat-chip">
+                <span class="stat-label">Tổng tệp:</span>
+                <strong id="doc-count">0</strong>
+              </div>
+              <div class="docs-stat-chip">
+                <span class="stat-label">Tổng chunks:</span>
+                <strong id="total-chunks-count">0</strong>
+              </div>
+              <button id="btn-reindex" class="btn-reindex-hub" title="Tái quét và lập chỉ mục toàn bộ tài liệu">
+                <span>Tái lập chỉ mục</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- UPLOAD DROPZONE LỚN -->
+          <div class="upload-dropzone-large" id="upload-dropzone">
+            <input type="file" id="file-input" accept=".pdf,.docx,.md,.txt" style="display: none;">
+            <div class="dropzone-content" onclick="document.getElementById('file-input').click()">
+              <div class="dropzone-icon">📤</div>
+              <div class="dropzone-text">
+                <strong>Nhấn để tải lên</strong> hoặc kéo thả tệp tài liệu vào đây
+              </div>
+              <div class="dropzone-hint">Hỗ trợ các định dạng PDF, DOCX, Markdown, Text</div>
+            </div>
+          </div>
+
+          <!-- BẢNG DANH SÁCH TÀI LIỆU -->
+          <div class="docs-table-wrapper">
+            <div class="docs-table-title">
+              <span>DANH SÁCH TÀI LIỆU ĐÃ LẬP CHỈ MỤC</span>
+              <div class="docs-table-search">
+                <input type="text" id="doc-search-input" placeholder="🔍 Tìm kiếm tài liệu..." class="doc-search-input">
+              </div>
+            </div>
+            <div class="docs-table-scroll">
+              <table class="docs-table">
+                <thead>
+                  <tr>
+                    <th style="width: 44px; text-align: center;"></th>
+                    <th>TÊN TỆP TIN</th>
+                    <th style="width: 90px;">ĐỊNH DẠNG</th>
+                    <th style="width: 120px;">DUNG LƯỢNG</th>
+                    <th style="width: 120px;">SỐ CHUNKS</th>
+                    <th style="text-align: right; width: 80px;">THAO TÁC</th>
+                  </tr>
+                </thead>
+                <tbody id="document-list">
+                  <!-- Danh sách tài liệu sẽ được render tự động qua JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- METRICS MODAL -->
+  <div id="metrics-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card" style="width: 640px; max-width: 92vw;">
+      <div class="modal-header">
+        <h3>📊 Chỉ số Giám sát Vận hành (Observability)</h3>
+        <button id="btn-close-modal" class="btn-close">×</button>
+      </div>
+      <div class="modal-body" id="metrics-modal-content">
+        <p>Đang tải dữ liệu đo lường...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM MODAL -->
+  <div id="confirm-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card" style="width: 440px;">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title">Xác nhận thao tác</h3>
+        <button id="btn-close-confirm" class="btn-close">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message" style="font-size: 14px; color: var(--text-muted); line-height: 1.6;"></p>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button id="btn-cancel-confirm" class="btn-modal-cancel">Hủy</button>
+          <button id="btn-ok-confirm" class="btn-modal-danger">Đồng ý Xóa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+
+</html>
