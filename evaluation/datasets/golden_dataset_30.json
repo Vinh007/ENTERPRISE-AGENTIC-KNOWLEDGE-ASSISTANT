@@ -1,0 +1,243 @@
+[
+  {
+    "id": "q01",
+    "category": "exact",
+    "query": "What database does Project A use for transactional data?",
+    "expected_file": ["Project_A_Specification.pdf", "project_a_architecture.md"],
+    "expected_keywords": ["PostgreSQL", "RDS"],
+    "expected_answer": "Project A uses PostgreSQL relational database running on AWS RDS Multi-AZ."
+  },
+  {
+    "id": "q02",
+    "category": "exact",
+    "query": "What authentication protocol does Project A implement?",
+    "expected_file": ["Project_A_Specification.pdf", "project_a_architecture.md"],
+    "expected_keywords": ["OAuth 2.0", "JWT"],
+    "expected_answer": "Project A implements OAuth 2.0 with JSON Web Tokens (JWT)."
+  },
+  {
+    "id": "q03",
+    "category": "exact",
+    "query": "What is the access token expiration time in Project A?",
+    "expected_file": ["Project_A_Specification.pdf"],
+    "expected_keywords": ["15 minutes"],
+    "expected_answer": "Access tokens expire after 15 minutes."
+  },
+  {
+    "id": "q04",
+    "category": "exact",
+    "query": "What primary database does Project B utilize for clinical records?",
+    "expected_file": ["Project_B_Specification.pdf"],
+    "expected_keywords": ["MongoDB", "encryption"],
+    "expected_answer": "Project B uses MongoDB NoSQL Document Database with field-level encryption (FLE)."
+  },
+  {
+    "id": "q05",
+    "category": "exact",
+    "query": "What graph database does Project B use for medication interaction networks?",
+    "expected_file": ["Project_B_Specification.pdf"],
+    "expected_keywords": ["Neo4j"],
+    "expected_answer": "Project B utilizes Neo4j graph database."
+  },
+  {
+    "id": "q06",
+    "category": "exact",
+    "query": "What authentication protocol does Project B use?",
+    "expected_file": ["Project_B_Specification.pdf"],
+    "expected_keywords": ["mTLS", "Session-based"],
+    "expected_answer": "Project B implements Session-based Authentication backed by Mutual TLS (mTLS)."
+  },
+  {
+    "id": "q07",
+    "category": "semantic",
+    "query": "How does the platform verify user identity and issue access credentials?",
+    "expected_file": ["Project_A_Specification.pdf", "Troubleshooting_Guide.md"],
+    "expected_keywords": ["OAuth 2.0", "JWT", "Token"],
+    "expected_answer": "It uses OAuth 2.0 and JWT tokens."
+  },
+  {
+    "id": "q08",
+    "category": "semantic",
+    "query": "What caching solution accelerates product catalog and session storage?",
+    "expected_file": ["Project_A_Specification.pdf"],
+    "expected_keywords": ["Redis"],
+    "expected_answer": "Redis Cluster is used for caching product catalogs and rate limiting."
+  },
+  {
+    "id": "q09",
+    "category": "code_error",
+    "query": "What does ERR-AUTH-105 indicate and how to resolve it?",
+    "expected_file": ["Troubleshooting_Guide.md"],
+    "expected_keywords": ["ERR-AUTH-105", "JWT", "signature"],
+    "expected_answer": "ERR-AUTH-105 indicates JWT signature verification failed or missing scope."
+  },
+  {
+    "id": "q10",
+    "category": "code_error",
+    "query": "What causes ERR-1002 database connection timeout in the troubleshooting guide?",
+    "expected_file": ["Troubleshooting_Guide.md"],
+    "expected_keywords": ["ERR-1002", "PostgreSQL", "HikariCP"],
+    "expected_answer": "Connection pool exhaustion or RDS failover."
+  },
+  {
+    "id": "q11",
+    "category": "code_error",
+    "query": "What does API-401 mean and how to handle it?",
+    "expected_file": ["Troubleshooting_Guide.md"],
+    "expected_keywords": ["API-401", "Unauthorized", "OAuth"],
+    "expected_answer": "Authentication token is invalid or expired."
+  },
+  {
+    "id": "q12",
+    "category": "paraphrase",
+    "query": "Which storage system keeps bulk analytics data in the cloud architecture?",
+    "expected_file": ["project_a_architecture.md"],
+    "expected_keywords": ["Snowflake"],
+    "expected_answer": "Bulk analytics storage is loaded into Snowflake."
+  },
+  {
+    "id": "q13",
+    "category": "paraphrase",
+    "query": "What is the target recovery time after an outage in Project A?",
+    "expected_file": ["project_a_architecture.md"],
+    "expected_keywords": ["4 hours", "RTO"],
+    "expected_answer": "The target recovery time (RTO) is 4 hours."
+  },
+  {
+    "id": "q14",
+    "category": "exact",
+    "query": "Who is the project manager leading the Project A engineering team?",
+    "expected_file": ["project_a_architecture.md"],
+    "expected_keywords": ["Lan Anh"],
+    "expected_answer": "Lan Anh is the Project Manager leading 8 engineers."
+  },
+  {
+    "id": "q15",
+    "category": "exact",
+    "query": "What geological period saw the rise of the first dinosaurs?",
+    "expected_file": ["A_Journey_Through_Dinosaur_History.pdf"],
+    "expected_keywords": ["Triassic", "Mesozoic"],
+    "expected_answer": "The Triassic Period (roughly 252 to 201 million years ago)."
+  },
+  {
+    "id": "q16",
+    "category": "exact",
+    "query": "How many million years ago did the Mesozoic Era extend?",
+    "expected_file": ["A_Journey_Through_Dinosaur_History.pdf"],
+    "expected_keywords": ["252", "66"],
+    "expected_answer": "From roughly 252 to 66 million years ago."
+  },
+  {
+    "id": "q17",
+    "category": "exact",
+    "query": "What algorithm does a vector database use for approximate nearest neighbor search?",
+    "expected_file": ["vector_databases.md"],
+    "expected_keywords": ["HNSW"],
+    "expected_answer": "Hierarchical Navigable Small World (HNSW) index."
+  },
+  {
+    "id": "q18",
+    "category": "semantic",
+    "query": "Why do chunks usually overlap in RAG?",
+    "expected_file": ["rag_chatbot.txt"],
+    "expected_keywords": ["overlap", "boundary", "chunk"],
+    "expected_answer": "Overlap ensures a sentence cut at a boundary still appears complete in the neighbouring chunk."
+  },
+  {
+    "id": "q19",
+    "category": "exact",
+    "query": "What is the maximum study duration for a student according to university regulations?",
+    "expected_file": ["Quy_che_truong_DHVN.pdf"],
+    "expected_keywords": ["thời gian", "tối đa", "chuẩn"],
+    "expected_answer": "Không vượt quá 2 lần thời gian theo kế hoạch học tập chuẩn toàn khóa."
+  },
+  {
+    "id": "q20",
+    "category": "exact",
+    "query": "What is Embodied AI and how does it interact with the physical world?",
+    "expected_file": ["Embodied_AI.docx"],
+    "expected_keywords": ["Embodied", "physical", "sensor"],
+    "expected_answer": "Embodied AI integrates artificial intelligence with physical agents like robotics."
+  },
+  {
+    "id": "q21",
+    "category": "exact",
+    "query": "What are the core stages of machine learning described in Nhap mon AI?",
+    "expected_file": ["Nhap_mon_AI.pdf"],
+    "expected_keywords": ["học", "dữ liệu", "mô hình"],
+    "expected_answer": "Thu thập dữ liệu, huấn luyện mô hình và đánh giá."
+  },
+  {
+    "id": "q22",
+    "category": "semantic",
+    "query": "How does vector search differ from traditional keyword search in RAG?",
+    "expected_file": ["vector_databases.md", "rag_chatbot.txt"],
+    "expected_keywords": ["semantic", "cosine", "vector"],
+    "expected_answer": "Vector search matches semantic meaning rather than exact word tokens."
+  },
+  {
+    "id": "q23",
+    "category": "code_error",
+    "query": "What is REQ-AUTH-015 in administrative access control?",
+    "expected_file": ["Troubleshooting_Guide.md"],
+    "expected_keywords": ["REQ-AUTH-015", "2FA", "scope"],
+    "expected_answer": "Missing administrative scope requiring 2FA."
+  },
+  {
+    "id": "q24",
+    "category": "exact",
+    "query": "What container orchestrator deploys Project A microservices?",
+    "expected_file": ["project_a_architecture.md", "Project_A_Specification.pdf"],
+    "expected_keywords": ["Kubernetes", "ECS", "AWS"],
+    "expected_answer": "Kubernetes / AWS ECS."
+  },
+  {
+    "id": "q25",
+    "category": "comparison",
+    "query": "Compare database systems between Project A and Project B.",
+    "expected_file": ["Project_A_Specification.pdf", "Project_B_Specification.pdf"],
+    "expected_keywords": ["PostgreSQL", "MongoDB", "Neo4j"],
+    "expected_answer": "Project A uses PostgreSQL and Redis; Project B uses MongoDB and Neo4j."
+  },
+  {
+    "id": "q26",
+    "category": "comparison",
+    "query": "How do session management and token handling differ between Project A and Project B?",
+    "expected_file": ["Project_A_Specification.pdf", "Project_B_Specification.pdf"],
+    "expected_keywords": ["OAuth", "mTLS", "JWT"],
+    "expected_answer": "Project A uses stateless JWT tokens while Project B uses stateful session registry with mTLS."
+  },
+  {
+    "id": "q27",
+    "category": "out_of_domain",
+    "query": "Who is the CEO of Project A?",
+    "expected_file": null,
+    "expected_keywords": [],
+    "expected_answer": "I can't find any reliable sources."
+  },
+  {
+    "id": "q28",
+    "category": "out_of_domain",
+    "query": "What was the closing stock price of Apple Inc yesterday?",
+    "expected_file": null,
+    "expected_keywords": [],
+    "expected_answer": "I can't find any reliable sources."
+  },
+  {
+    "id": "q29",
+    "category": "out_of_domain",
+    "query": "Who won the FIFA World Cup in 2022?",
+    "expected_file": null,
+    "expected_keywords": [],
+    "expected_answer": "I can't find any reliable sources."
+  },
+  {
+    "id": "q30",
+    "category": "out_of_domain",
+    "query": "What is the quantum computing encryption key used for Project A?",
+    "expected_file": null,
+    "expected_keywords": [],
+    "expected_answer": "I can't find any reliable sources."
+  }
+]
+
