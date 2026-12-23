@@ -1,0 +1,41 @@
+# ==============================================================================
+# TỆP TIN: docker-compose.yml
+# MỤC ĐÍCH: Điều phối dịch vụ Enterprise Assistant chạy độc lập qua 1 lệnh duy nhất
+# LỆNH KHỞI CHẠY: docker compose up -d
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  assistant:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: enterprise_knowledge_assistant
+    ports:
+      - "8000:8000"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+      - OLLAMA_URL=http://host.docker.internal:11434/api/generate
+      - OLLAMA_MODEL=llama3.2:latest
+      - OLLAMA_TEMPERATURE=0.125
+      - OLLAMA_TIMEOUT_SECONDS=240.0
+      - OLLAMA_NUM_PREDICT=700
+      - OLLAMA_COMPARE_NUM_PREDICT=800
+      - OLLAMA_REASONING_NUM_PREDICT=192
+      - OLLAMA_REWRITE_NUM_PREDICT=64
+      - AGENT_TIMEOUT_SECONDS=480.0
+      - RERANK_CONFIDENCE_THRESHOLD=0.70
+      - DOCUMENT_SUMMARY_MAX_WORDS=250
+      - CHROMA_DB_DIR=/app/chromaBD
+      - TAILIEU_DIR=/app/tailieu
+    volumes:
+      # Gắn kết kho tài liệu và cơ sở dữ liệu Vector để bảo toàn dữ liệu
+      - ./tailieu:/app/tailieu
+      - ./chromaBD:/app/chromaBD
+    extra_hosts:
+      # Cho phép container kết nối trực tiếp tới Ollama đang chạy trên máy chủ vật lý
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
