@@ -1,79 +1,82 @@
 # Enterprise Agentic Knowledge Assistant
 
-**Tech Stack:** `Python 3.11+` · `FastAPI` · `Ollama (llama3.2:latest)` · `ChromaDB` · `BM25` · `Cross-Encoder` · `Docker Compose` · `100% Pure Offline`
+**English** | **[Tiếng Việt](README.vi.md)**
+
+**Tech Stack:** `Python 3.11+` · `FastAPI` · `Ollama (llama3.2:latest)` · `ChromaDB` · `BM25` · `Cross-Encoder` · `Docker Compose` · `100% Pure Offline` · [`MIT License`](LICENSE)
 
 > **100% Pure Offline Agentic RAG & Autonomous Tool-Calling Assistant**  
-> Trợ lý tri thức doanh nghiệp vận hành hoàn toàn ngoại tuyến (**Zero Cloud Dependency**) trên nền mô hình cục bộ **Ollama (`llama3.2:latest`)**, kết hợp đường ống **Two-Stage Hybrid RAG** (`ChromaDB` + `BM25Okapi` + `RRF` + `Cross-Encoder`), **Semantic Vector Router** (`< 10ms`), vòng suy luận **`ReAct` Agent** kèm lớp phòng vệ chống ảo giác (**Early Exit ở ngưỡng `0.70`**) và giao diện **Web SPA** hỗ trợ **SSE Streaming**.
+> An enterprise knowledge assistant running completely offline (**Zero Cloud Dependency**) on a local **Ollama (`llama3.2:latest`)** model, combining a **Two-Stage Hybrid RAG** pipeline (`ChromaDB` + `BM25Okapi` + `RRF` + `Cross-Encoder`), a **Semantic Vector Router** (`< 10ms`), a **`ReAct` reasoning loop** guarded against hallucination (**Early Exit at threshold `0.70`**), and a **Web SPA** with **SSE Streaming**.
 
 ---
 
-## Mục lục
+## Table of Contents
 
-1. [Tổng quan & Điểm nhấn kỹ thuật](#tổng-quan--điểm-nhấn-kỹ-thuật)
-2. [Kiến trúc & Luồng xử lý thực tế](#kiến-trúc--luồng-xử-lý-thực-tế)
-3. [Bộ công cụ (`ToolRegistry`) & Định tuyến Ý định (`SemanticRouter`)](#bộ-công-cụ-toolregistry--định-tuyến-ý-định-semanticrouter)
-4. [Cấu trúc dự án](#cấu-trúc-dự-án)
-5. [Hướng dẫn cài đặt & Khởi chạy từng bước](#hướng-dẫn-cài-đặt--khởi-chạy-từng-bước)
-6. [Triển khai bằng Docker Compose](#triển-khai-bằng-docker-compose)
+1. [Overview & Key Highlights](#overview--key-highlights)
+2. [Architecture & Execution Flow](#architecture--execution-flow)
+3. [Tool Registry & Semantic Intent Router](#tool-registry--semantic-intent-router)
+4. [Project Structure](#project-structure)
+5. [Step-by-Step Installation & Quick Start](#step-by-step-installation--quick-start)
+6. [Docker Compose Deployment](#docker-compose-deployment)
 7. [API Endpoints](#api-endpoints)
-8. [Kiểm thử tự động & Đánh giá Benchmark](#kiểm-thử-tự-động--đánh-giá-benchmark)
-9. [Ghi chú thiết kế & Giới hạn kỹ thuật](#ghi-chú-thiết-kế--giới-hạn-kỹ-thuật)
+8. [Automated Testing & Benchmark Evaluation](#automated-testing--benchmark-evaluation)
+9. [Design Notes & Technical Limitations](#design-notes--technical-limitations)
+10. [License & Support](#license--support)
 
 ---
 
-## Tổng quan & Điểm nhấn kỹ thuật
+## Overview & Key Highlights
 
-### Bài toán
-Tài liệu kỹ thuật nội bộ doanh nghiệp thường phân tán dưới nhiều định dạng (`PDF`, `DOCX`, `MD`, `TXT`) và không thể gửi ra các API LLM đám mây vì lý do bảo mật. Hệ thống giải quyết trọn vẹn bài toán hỏi đáp, đọc, tóm tắt và đối chiếu tài liệu trong môi trường **nội bộ hoàn toàn offline** mà vẫn kiểm soát chặt hiện tượng AI tự suy diễn (*hallucination*).
+### Problem Statement
+Internal enterprise engineering documents are often scattered across multiple formats (`PDF`, `DOCX`, `MD`, `TXT`) and cannot be sent to cloud LLM APIs due to data privacy and compliance constraints. This system solves Q&A, full-document reading, summarization, and cross-document comparison inside a **strictly offline local environment** while enforcing strong safeguards against AI hallucination.
 
-### Các năng lực cốt lõi
+### Core Capabilities
 
 - **100% Pure Offline & Unified Local LLM**:
-  - Dùng duy nhất **Ollama (`llama3.2:latest`)** cho suy luận `ReAct`, viết lại truy vấn nối tiếp (`query_rewrite`), tóm tắt tài liệu (`summarizer`), đối chiếu tài liệu (`compare_documents`) và tổng hợp câu trả lời (`final_synthesis`).
-  - Khóa cứng chế độ ngoại tuyến (`HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, `local_files_only=True`) cùng bước **Startup Model Warmup** trong [app/main.py](app/main.py) để loại bỏ độ trễ kết nối mạng và giảm hiện tượng *cold start*.
+  - Uses a single local **Ollama (`llama3.2:latest`)** model for `ReAct` reasoning, follow-up query rewriting (`query_rewrite`), document summarization (`summarizer`), side-by-side comparison (`compare_documents`), and final grounded synthesis (`final_synthesis`).
+  - Enforces offline execution (`HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, `local_files_only=True`) alongside **Startup Model Warmup** in [app/main.py](app/main.py) to eliminate network calls and cold-start latency.
 - **Two-Stage Hybrid RAG & Parent–Child Chunking**:
-  - Phân tách tài liệu theo cấu trúc đệ quy hai cấp: **Child Chunk (`250` ký tự, overlap `30`)** để tăng độ nhạy khi truy xuất và **Parent Chunk (`1000` ký tự, overlap `100`)** để bảo toàn trọn vẹn ngữ cảnh cho LLM.
-  - **Stage 1 (Hybrid Search)**: Hợp nhất tìm kiếm ngữ nghĩa (`ChromaDB` với `all-MiniLM-L6-v2`) và tìm kiếm từ khóa (`BM25Okapi`) bằng thuật toán **Reciprocal Rank Fusion (`RRF_K = 60`)** lấy `30` ứng viên.
-  - **Stage 2 (Reranking & Anti-Hallucination)**: Chấm điểm lại bằng Cross-Encoder (`cross-encoder/ms-marco-MiniLM-L-12-v2`) chuẩn hóa Sigmoid `[0, 1]`. Nếu điểm cao nhất `< 0.70`, không thỏa kiểm chứng từ khóa thực thể (`_has_content_support`) hoặc tệp gốc không còn trên ổ đĩa, hệ thống ngắt sớm (**Early Exit**, `0` lượt gọi LLM) và trả về `"I can't find any reliable sources."`.
-- **Điều phối thông minh (`QueryRouter` + `SemanticRouter` + `EnterpriseAgent`)**:
-  - Các nhánh xử lý nhanh (*Fast-Path*) cho chào hỏi xã giao (`< 5ms`, `0` tool), phép tính số học (AST CPU, cấm `eval()`) và kiểm tra sự tồn tại của tệp trong `tailieu/`.
-  - Bộ phân giải câu hỏi nối tiếp hai lớp (*Regex* + `Ollama query_rewrite` dựa trên `RAM SessionMemory`), giúp hiểu đại từ thay thế như `"it"`, `"this project"`, `"dự án này"`.
-  - Hỗ trợ cả **Parallel Comparison Engine** (tối ưu truy xuất tuần tự 2 nguồn + tổng hợp 3 phần cho các cặp so sánh tường minh, tránh lỗi JSON lồng nhau trên LLM cục bộ) lẫn **Multi-step ReAct Loop** bảo vệ bởi `SafetyEngine` (`max_iterations = 8`, `max_tool_calls = 6`, `timeout = 480s`, chống lặp hành động giống nhau).
-- **Đồng bộ kho tài liệu & Giao diện Web SPA hiện đại**:
-  - Chuẩn hóa **Folder Convention** qua `Settings.list_repository_files()` và `Settings.resolve_repository_file()`, hỗ trợ thư mục con trong `tailieu/`, nạp gia tăng theo dấu vân tay (`chromaBD/.ingestion_state.json`), chặn Path Traversal và lọc sạch nguồn mồ côi theo thời gian thực khi xóa tệp ngoài ổ đĩa.
-  - **Dynamic Scoping & Interactive Citations**: Gắn huy hiệu `[1]`, `[2]` ngay trước dấu chấm cuối câu, cuộn mượt tới thẻ nguồn tương ứng kèm hiệu ứng phát sáng và câu neo `Ctrl+F`; hộp thoại **Observability** giám sát `P50`, `P95`, `TTFT` và tần suất gọi công cụ.
-  - **Chính sách ngôn ngữ nhất quán**: Câu trả lời tri thức từ AI xuất bằng **Tiếng Anh** chuẩn xác; thông báo lỗi hệ thống, cảnh báo Guardrail trên UI và lời chào tiếng Việt dùng **Tiếng Việt** ngắn gọn.
+  - Splits documents hierarchically into two tiers: **Child Chunks (`250` chars, overlap `30`)** for fine-grained retrieval recall and **Parent Chunks (`1000` chars, overlap `100`)** to preserve full context for LLM synthesis.
+  - **Stage 1 (Hybrid Search)**: Fuses dense semantic retrieval (`ChromaDB` with `all-MiniLM-L6-v2`) and lexical keyword retrieval (`BM25Okapi`) using **Reciprocal Rank Fusion (`RRF_K = 60`)** to collect `30` candidates.
+  - **Stage 2 (Reranking & Anti-Hallucination)**: Rescores candidates with a Cross-Encoder (`cross-encoder/ms-marco-MiniLM-L-12-v2`) normalized via Sigmoid to `[0, 1]`. If the top score is `< 0.70`, entity keyword verification (`_has_content_support`) fails, or the source file no longer exists on disk, the pipeline triggers **Early Exit** (`0` LLM calls) and returns `"I can't find any reliable sources."`.
+- **Intelligent Orchestration (`QueryRouter` + `SemanticRouter` + `EnterpriseAgent`)**:
+  - **Fast-Path** routing for greetings/chitchat (`< 5ms`, `0` tools), arithmetic expressions (CPU AST evaluator with `eval()` forbidden), and file existence checks in `tailieu/`.
+  - Two-layer follow-up and coreference resolution (*Regex* + `Ollama query_rewrite` backed by in-memory `SessionMemory`) to resolve pronouns such as `"it"`, `"this project"`, or `"dự án này"`.
+  - Supports both a **Parallel Comparison Engine** (sequential two-target retrieval + structured three-part synthesis for explicit comparisons, avoiding nested-JSON failures on small local LLMs) and a **Multi-step ReAct Loop** protected by `SafetyEngine` (`max_iterations = 8`, `max_tool_calls = 6`, `timeout = 480s`, duplicate-action prevention).
+- **Repository Synchronization & Modern Web SPA**:
+  - Standardized **Folder Convention** via `Settings.list_repository_files()` and `Settings.resolve_repository_file()`, supporting nested subdirectories under `tailieu/`, incremental ingestion via MD5 fingerprinting (`chromaBD/.ingestion_state.json`), Path Traversal protection, and real-time orphan-source filtering when files are deleted from disk.
+  - **Dynamic Scoping & Interactive Citations**: Attaches `[1]`, `[2]` badges before sentence-ending punctuation with smooth scrolling to highlighted source cards and `Ctrl+F` anchor snippets, plus an **Observability** modal tracking `P50`, `P95`, `TTFT`, and tool-call counts.
+  - **Consistent Language Policy**: AI-generated knowledge answers are output cleanly in **English**; UI guardrail alerts, system error messages, and Vietnamese greetings respond concisely in **Vietnamese**.
 
 ---
 
-## Kiến trúc & Luồng xử lý thực tế
+## Architecture & Execution Flow
 
-Sơ đồ dưới đây mô tả chính xác thứ tự điều phối thực thi trong [app/api/chat.py](app/api/chat.py), [app/agents/query_router.py](app/agents/query_router.py), [app/agents/semantic_router.py](app/agents/semantic_router.py) và `EnterpriseAgent.run()` tại [app/agents/agent.py](app/agents/agent.py):
+The diagram below reflects the exact orchestration flow implemented in [app/api/chat.py](app/api/chat.py), [app/agents/query_router.py](app/agents/query_router.py), [app/agents/semantic_router.py](app/agents/semantic_router.py), and `EnterpriseAgent.run()` in [app/agents/agent.py](app/agents/agent.py):
 
 ```mermaid
 flowchart TD
-    UI["Tầng 1: Web SPA (app/frontend/)"] -->|"POST /api/chat (JSON / SSE)"| API["Tầng 2: FastAPI & RAM Session (app/api/chat.py)"]
-    API --> FastPath{"B1–B2.5 Fast-Path?\n(Chào hỏi / Toán AST / Trạng thái tệp)"}
+    UI["Layer 1: Web SPA (app/frontend/)"] -->|"POST /api/chat (JSON / SSE)"| API["Layer 2: FastAPI & RAM Session (app/api/chat.py)"]
+    API --> FastPath{"S1–S2.5 Fast-Path?\n(Chitchat / AST Math / File Check)"}
 
-    FastPath -->|"Khớp"| FastOut["Phản hồi trực tiếp (0 LLM)"]
-    FastPath -->|"Không khớp"| Rewrite["B3: Follow-up & Coreference Resolver\n(Regex / Ollama query_rewrite)"]
+    FastPath -->|"Match"| FastOut["Direct Response (0 LLM Calls)"]
+    FastPath -->|"No Match"| Rewrite["S3: Follow-up & Coreference Resolver\n(Regex / Ollama query_rewrite)"]
 
-    Rewrite --> CmpCheck{"B3.0: So sánh 2 mục tiêu tường minh?"}
-    CmpCheck -->|"Thiếu tên/đuôi tệp"| GuardCmp["Guardrail: Yêu cầu đủ tên tệp"]
-    CmpCheck -->|"Tách đủ 2 vế"| ParallelCmp["Parallel Compare Engine\n(Truy xuất 2 nguồn -> Ollama compare_documents)"]
-    CmpCheck -->|"Không / Chưa tách 2 vế"| SRouter["B3.1: SemanticRouter\n(7 nhóm ý định, Cosine < 10ms)"]
+    Rewrite --> CmpCheck{"S3.0: Explicit 2-Target Comparison?"}
+    CmpCheck -->|"Missing filename/extension"| GuardCmp["Guardrail: Request Valid Filenames"]
+    CmpCheck -->|"2 targets parsed"| ParallelCmp["Parallel Compare Engine\n(2-Source Retrieval -> Ollama compare_documents)"]
+    CmpCheck -->|"No / Unparsed targets"| SRouter["S3.1: SemanticRouter\n(7 Intents, Cosine < 10ms)"]
 
-    SRouter -->|"REPOSITORY_OPS"| RepoList["list_documents (Kiểm kê tailieu/)"]
+    SRouter -->|"REPOSITORY_OPS"| RepoList["list_documents (Inventory tailieu/)"]
     SRouter -->|"DOC_READ / DOC_SUMMARY"| DocOps["Guardrail + get_document / document_summary (+ Ollama)"]
-    SRouter -->|"Truy vấn khác"| IsComp{"Có từ khóa so sánh tự do?\n(compare / difference / vs)"}
+    SRouter -->|"Other queries"| IsComp{"Free-form comparison cue?\n(compare / difference / vs)"}
 
-    IsComp -->|"Không (Single-Hop RAG)"| RAGStage{"B3.5: Two-Stage Hybrid RAG\n(Score >= 0.70 & còn tệp trên đĩa?)"}
-    IsComp -->|"Có (Cần suy luận đa bước)"| ReAct["B4: SafetyEngine + ReAct Loop (Ollama)\n<-> ToolRegistry (6 Tools)"]
+    IsComp -->|"No (Single-Hop RAG)"| RAGStage{"S3.5: Two-Stage Hybrid RAG\n(Score >= 0.70 & file exists on disk?)"}
+    IsComp -->|"Yes (Multi-step reasoning)"| ReAct["S4: SafetyEngine + ReAct Loop (Ollama)\n<-> ToolRegistry (6 Tools)"]
 
-    RAGStage -->|"Không"| EarlyExit["Early Exit: NO_ANSWER_MESSAGE (0 LLM)"]
-    RAGStage -->|"Có"| DirectSynth["Ollama Direct Grounding & Dynamic Scoping"]
+    RAGStage -->|"No"| EarlyExit["Early Exit: NO_ANSWER_MESSAGE (0 LLM Calls)"]
+    RAGStage -->|"Yes"| DirectSynth["Ollama Direct Grounding & Dynamic Scoping"]
 
-    FastOut --> Out["Lưu RAM Session & MetricsCollector -> SSE / JSON về Web SPA"]
+    FastOut --> Out["Save RAM Session & MetricsCollector -> SSE / JSON to Web SPA"]
     GuardCmp --> Out
     ParallelCmp --> Out
     RepoList --> Out
@@ -85,79 +88,81 @@ flowchart TD
 
 ---
 
-## Bộ công cụ (`ToolRegistry`) & Định tuyến Ý định (`SemanticRouter`)
+## Tool Registry & Semantic Intent Router
 
-### 6 Công cụ tất định (`app/tools/`)
+### 6 Deterministic Tools (`app/tools/`)
 
-Tất cả công cụ đều kế thừa `BaseTool` ([app/tools/base.py](app/tools/base.py)), có schema chuẩn hóa tại [app/prompts/tool_configs.py](app/prompts/tool_configs.py):
+All tools inherit from `BaseTool` ([app/tools/base.py](app/tools/base.py)) with OpenAPI schemas defined in [app/prompts/tool_configs.py](app/prompts/tool_configs.py):
 
-| Tên công cụ | Tệp cài đặt | Vai trò | Cơ chế bảo vệ |
+| Tool Name | Module | Responsibility | Guardrails |
 | :--- | :--- | :--- | :--- |
-| `search_knowledge_base` | `app/tools/knowledge_search.py` | Tra cứu tri thức tổng quát qua Two-Stage Hybrid RAG | Early Exit `< 0.70` & kiểm chứng tệp trên đĩa |
-| `search_by_project` | `app/tools/project_search.py` | Tra cứu có lọc metadata theo dự án (`Project A`, `Project B`,...) | Lọc trước theo metadata dự án & ngưỡng `0.70` |
-| `get_document` | `app/tools/document_reader.py` | Đọc toàn văn nội dung tài liệu chỉ định | `resolve_repository_file()`, chặn Path Traversal |
-| `list_documents` | `app/tools/repository_ops.py` | Kiểm kê danh sách tệp, định dạng, dung lượng và trạng thái chunk | Quét đệ quy hợp lệ `SUPPORTED_EXTENSIONS` |
-| `document_summary` | `app/tools/summarizer.py` | Bóc tách cấu trúc và tóm lược nội dung tài liệu | Giới hạn đoạn trích & kiểm tra tồn tại tệp |
-| `calculator` | `app/tools/calculator.py` | Tính toán biểu thức số học trên CPU | Phân tích cú pháp an toàn qua `ast.parse` (cấm `eval()`) |
+| `search_knowledge_base` | `app/tools/knowledge_search.py` | General knowledge search via Two-Stage Hybrid RAG | Early Exit `< 0.70` & disk existence check |
+| `search_by_project` | `app/tools/project_search.py` | Metadata-filtered search by project (`Project A`, `Project B`, etc.) | Project metadata pre-filter & `0.70` threshold |
+| `get_document` | `app/tools/document_reader.py` | Read full content of a specified document | `resolve_repository_file()`, Path Traversal blocked |
+| `list_documents` | `app/tools/repository_ops.py` | Inventory files, formats, sizes, and chunk counts | Recursive scan restricted to `SUPPORTED_EXTENSIONS` |
+| `document_summary` | `app/tools/summarizer.py` | Extract structure and summarize a target document | Bounded excerpt extraction & file verification |
+| `calculator` | `app/tools/calculator.py` | Evaluate arithmetic expressions on CPU | Safe parsing via `ast.parse` (`eval()` forbidden) |
 
-### 7 Nhóm ý định (`app/core/router_intents.json` & `app/prompts/intent_router.md`)
+### 7 Semantic Intents (`app/core/router_intents.json` & `app/prompts/intent_router.md`)
 
-1. `GREETING_CHITCHAT` — Chào hỏi, giao tiếp xã giao (phản hồi tức thì `< 5ms`).
-2. `MATH_CALCULATION` — Phép tính số học thuần túy (định tuyến sang `calculator`).
-3. `REPOSITORY_OPS` — Yêu cầu liệt kê hoặc kiểm tra danh mục kho tài liệu (`list_documents`).
-4. `DOCUMENT_READ` — Yêu cầu đọc toàn văn một tệp chỉ định (`get_document`).
-5. `DOCUMENT_SUMMARY` — Yêu cầu tóm tắt một tài liệu chỉ định (`document_summary` + `Ollama`).
-6. `ENTERPRISE_RAG` — Câu hỏi kỹ thuật, kiến trúc, quy định và mã lỗi nội bộ.
-7. `GENERAL_KNOWLEDGE` — Câu hỏi công nghệ tổng quát (đi qua RAG & Early Exit để tránh bịa đặt ngoài kho tài liệu).
+1. `GREETING_CHITCHAT` — Greetings and casual conversation (instant `< 5ms` reply).
+2. `MATH_CALCULATION` — Pure arithmetic expressions (routed to `calculator`).
+3. `REPOSITORY_OPS` — Requests to list or inspect files in the repository (`list_documents`).
+4. `DOCUMENT_READ` — Requests to read a specific document in full (`get_document`).
+5. `DOCUMENT_SUMMARY` — Requests to summarize a specific document (`document_summary` + `Ollama`).
+6. `ENTERPRISE_RAG` — Technical questions, architecture details, policies, and internal error codes.
+7. `GENERAL_KNOWLEDGE` — General technology questions (routed through RAG & Early Exit to avoid fabricating answers outside indexed sources).
 
-*(Nhánh dự phòng `AGENT_FALLBACK` xử lý các câu hỏi mơ hồ hoặc cần suy luận tiếp).*
+*(An `AGENT_FALLBACK` branch handles ambiguous or open-ended queries requiring tool-augmented reasoning).*
 
 ---
 
-## Cấu trúc dự án
+## Project Structure
 
 ```text
 Enterprise Agentic Knowledge Assistant/
-├── .env.example                       # Mẫu biến môi trường (Ollama, Chunking, Retrieval, Safety, Server)
-├── requirements.txt                   # Danh sách thư viện Python phụ thuộc
-├── Dockerfile                         # Đóng gói container python:3.11-slim (chế độ offline)
-├── docker-compose.yml                 # Khởi chạy độc lập qua docker compose up -d (port 8000)
-├── README.md                          # Tài liệu hướng dẫn cài đặt, kiến trúc và vận hành
-├── FINAL_REPORT.md                    # Báo cáo tổng kết kỹ thuật & kết quả kiểm thử hệ thống
-├── tailieu/                           # Kho tài liệu nội bộ (.pdf, .docx, .md, .txt; giữ thư mục qua .gitkeep)
+├── .env.example                       # Environment template (Ollama, Chunking, Retrieval, Safety, Server)
+├── LICENSE                            # MIT License (Bui Xuan Vinh - Vinh007)
+├── requirements.txt                   # Python dependencies
+├── Dockerfile                         # python:3.11-slim container image (offline-ready)
+├── docker-compose.yml                 # One-command deployment via docker compose up -d (port 8000)
+├── README.md                          # English documentation (default GitHub landing page)
+├── README.vi.md                       # Vietnamese documentation
+├── FINAL_REPORT.md                    # Technical summary report & test/benchmark results
+├── tailieu/                           # Knowledge repository (.pdf, .docx, .md, .txt; kept via .gitkeep)
 ├── chromaBD/                          # ChromaDB persistent store & .ingestion_state.json (2,354 chunks)
 ├── app/
 │   ├── main.py                        # FastAPI entrypoint, CORS, Static Web SPA & Model Warmup
 │   ├── api/
-│   │   ├── chat.py                    # POST /api/chat (JSON & SSE) & quản lý xóa session
-│   │   ├── documents.py               # CRUD /api/documents, upload bất đồng bộ & /reindex
+│   │   ├── chat.py                    # POST /api/chat (JSON & SSE) & session cleanup endpoints
+│   │   ├── documents.py               # CRUD /api/documents, async upload & /reindex
 │   │   └── metrics.py                 # GET /api/health & GET /api/metrics
 │   ├── core/
-│   │   ├── config.py                  # Pydantic BaseSettings, helper tailieu/ & endpoint Ollama
+│   │   ├── config.py                  # Pydantic BaseSettings, tailieu/ helpers & Ollama URLs
 │   │   ├── metrics.py                 # MetricsCollector (P50, P95, TTFT, tool counters, uptime)
-│   │   └── router_intents.json        # Cấu hình utterances & thresholds cho SemanticRouter
+│   │   └── router_intents.json        # Utterances & thresholds for SemanticRouter
 │   ├── schemas/
-│   │   ├── api.py                     # Request/Response schemas cho API
+│   │   ├── api.py                     # API Request/Response schemas
 │   │   └── session.py                 # SessionState & SessionInteraction schemas
 │   ├── prompts/
-│   │   ├── __init__.py                # PromptLoader (RAM cache, hot-reload, bảo tồn JSON braces)
-│   │   ├── tool_configs.py            # Metadata & OpenAPI JSON Schema cho 6 tools
+│   │   ├── __init__.py                # PromptLoader (RAM cache, hot-reload, JSON brace preservation)
+│   │   ├── tool_configs.py            # Metadata & OpenAPI JSON Schemas for all 6 tools
 │   │   ├── agent_system.md            # ReAct system prompt
-│   │   ├── compare_documents.md       # Prompt đối chiếu tuần tự 3 phần
-│   │   ├── final_synthesis.md         # Prompt tổng hợp bám sát bằng chứng
-│   │   ├── intent_router.md           # Prompt phân loại 7 nhóm ý định
-│   │   ├── query_rewrite.md           # Prompt viết lại câu hỏi nối tiếp
-│   │   └── summarizer.md              # Prompt tóm tắt tài liệu kỹ thuật
+│   │   ├── compare_documents.md       # Sequential 3-part comparison prompt
+│   │   ├── final_synthesis.md         # Evidence-grounded final synthesis prompt
+│   │   ├── intent_router.md           # 7-intent classification prompt
+│   │   ├── query_rewrite.md           # Follow-up query rewrite prompt
+│   │   └── summarizer.md              # Technical document summarization prompt
 │   ├── rag/
-│   │   ├── parsers.py                 # Bóc tách PDF, DOCX, MD, TXT
+│   │   ├── parsers.py                 # PDF, DOCX, MD, TXT extractors
 │   │   ├── chunking.py                # Recursive Parent–Child Chunking (1000c / 250c)
-│   │   ├── ingestion.py               # Nạp gia tăng MD5 fingerprinting & đồng bộ xóa tệp
+│   │   ├── ingestion.py               # Incremental MD5 fingerprinting & deletion sync
 │   │   ├── retrieval.py               # Stage 1: ChromaDB + BM25Okapi + RRF (k=60)
 │   │   ├── reranker.py                # Stage 2: Cross-Encoder + Sigmoid (>= 0.70) + _has_content_support
-│   │   ├── citation.py                # Format trích dẫn, câu neo Ctrl+F & Dynamic Scoping
-│   │   └── service.py                 # High-level Two-Stage RAG & xác thực tệp thời gian thực
+│   │   ├── citation.py                # Citation formatting, Ctrl+F anchors & Dynamic Scoping
+│   │   └── service.py                 # High-level Two-Stage RAG & real-time disk verification
 │   ├── tools/
-│   │   ├── __init__.py                # ToolRegistry tập trung
+│   │   ├── __init__.py                # Centralized ToolRegistry
 │   │   ├── base.py                    # Abstract BaseTool
 │   │   ├── knowledge_search.py        # search_knowledge_base
 │   │   ├── project_search.py          # search_by_project
@@ -168,47 +173,47 @@ Enterprise Agentic Knowledge Assistant/
 │   ├── agents/
 │   │   ├── semantic_router.py         # SemanticRouter (< 10ms NumPy Cosine Similarity)
 │   │   ├── query_router.py            # Fast-paths, Coreference Resolver & Comparison Guardrails
-│   │   ├── session.py                 # SessionManager trên RAM
+│   │   ├── session.py                 # In-memory SessionManager
 │   │   ├── safety.py                  # SafetyEngine (iterations, tool calls, timeout, anti-dup)
 │   │   ├── scratchpad.py              # In-memory ReAct Scratchpad
-│   │   ├── prompts.py                 # Wrapper tương thích ngược tới PromptLoader
+│   │   ├── prompts.py                 # Backward-compatible PromptLoader wrapper
 │   │   └── agent.py                   # EnterpriseAgent (Direct RAG, Parallel Compare, ReAct)
 │   └── frontend/
-│       ├── index.html                 # Giao diện Web SPA
-│       ├── style.css                  # CSS layout & citation glow styling
+│       ├── index.html                 # Web SPA markup
+│       ├── style.css                  # Layout & citation glow styling
 │       └── app.js                     # SSE client, Markdown rendering & Observability modal
 ├── evaluation/
 │   ├── datasets/
-│   │   ├── golden_dataset_20.json     # Bộ đánh giá 20 câu (17 in-domain + 3 OOD)
-│   │   └── golden_dataset_30.json     # Bộ đánh giá 30 câu (26 in-domain + 4 OOD)
-│   ├── retrieval_eval.py              # Script đánh giá Recall@K, MRR, OOD (Task 1.5)
-│   ├── benchmark_3_configs.py         # Script benchmark Config A vs B vs C
-│   ├── initial_recall_report.md       # Báo cáo Task 1.5 (20 câu)
-│   ├── retrieval_benchmark_report.md  # Báo cáo so sánh 3 cấu hình (30 câu)
-│   └── optimization_report.md         # Báo cáo 3 tối ưu hóa Before/After
+│   │   ├── golden_dataset_20.json     # 20-query evaluation dataset (17 in-domain + 3 OOD)
+│   │   └── golden_dataset_30.json     # 30-query evaluation dataset (26 in-domain + 4 OOD)
+│   ├── retrieval_eval.py              # Recall@K, MRR, OOD evaluation script (Task 1.5)
+│   ├── benchmark_3_configs.py         # Config A vs B vs C benchmark script
+│   ├── initial_recall_report.md       # Task 1.5 report (20 queries)
+│   ├── retrieval_benchmark_report.md  # 3-config comparison report (30 queries)
+│   └── optimization_report.md         # Before/After report for 3 major optimizations
 └── tests/
-    ├── unit/                          # 19 tệp kiểm thử đơn vị (106 test functions)
-    └── integration/                   # 10 tệp kiểm thử tích hợp (60 test functions)
+    ├── unit/                          # 19 unit test files (106 test functions)
+    └── integration/                   # 10 integration test files (60 test functions)
 ```
 
 ---
 
-## Hướng dẫn cài đặt & Khởi chạy từng bước
+## Step-by-Step Installation & Quick Start
 
-### Yêu cầu hệ thống (Prerequisites)
+### Prerequisites
 
 1. **Python `3.11+`**.
-2. **Ollama** cài đặt trên máy cục bộ và đã tải sẵn mô hình `llama3.2:latest`:
+2. **Ollama** installed locally with `llama3.2:latest` pulled:
    ```bash
    ollama pull llama3.2:latest
    ollama serve
    ```
-3. **Bộ nhớ đệm mô hình HuggingFace cho chế độ 100% Offline**:
-   Hệ thống mặc định bật `HF_HUB_OFFLINE=1` và `TRANSFORMERS_OFFLINE=1` trong [app/core/config.py](app/core/config.py). Trước khi chạy hoàn toàn không có Internet trên một máy hoàn toàn mới, hãy tải trước hai mô hình vào cache HuggingFace cục bộ (một lần duy nhất khi có mạng):
-   - `all-MiniLM-L6-v2` (Bi-Encoder Embedding, 384 chiều)
+3. **Pre-cached HuggingFace Models for 100% Offline Execution**:
+   `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` are enabled by default in [app/core/config.py](app/core/config.py). Before running completely air-gapped on a fresh machine, pre-download these two models into your local HuggingFace cache once while online:
+   - `all-MiniLM-L6-v2` (384-dim Bi-Encoder Embedding)
    - `cross-encoder/ms-marco-MiniLM-L-12-v2` (Cross-Encoder Reranker)
 
-### Bước 1: Tạo môi trường ảo và cài đặt thư viện
+### Step 1: Create Virtual Environment & Install Dependencies
 
 **Windows (PowerShell):**
 ```powershell
@@ -224,122 +229,122 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### Bước 2: Cấu hình biến môi trường (`.env`)
+### Step 2: Configure Environment Variables (`.env`)
 
-Sao chép tệp mẫu [.env.example](.env.example) thành `.env` ở thư mục gốc dự án và điều chỉnh nếu cần:
+Copy [.env.example](.env.example) to `.env` in the project root and adjust if needed:
 
 ```bash
 cp .env.example .env
 ```
 
-Các nhóm tham số chính trong `.env`:
+Key configuration groups in `.env`:
 
-| Nhóm cấu hình | Biến tiêu biểu | Giá trị mặc định |
+| Category | Key Variables | Default Values |
 | :--- | :--- | :--- |
-| **LLM cục bộ** | `OLLAMA_MODEL`, `OLLAMA_URL`, `OLLAMA_TEMPERATURE` | `llama3.2:latest`, `http://localhost:11434/api/generate`, `0.125` |
-| **Truy xuất & Ngưỡng** | `EMBEDDING_MODEL_NAME`, `RERANKER_MODEL_NAME`, `RERANK_CONFIDENCE_THRESHOLD` | `all-MiniLM-L6-v2`, `cross-encoder/ms-marco-MiniLM-L-12-v2`, `0.70` |
+| **Local LLM** | `OLLAMA_MODEL`, `OLLAMA_URL`, `OLLAMA_TEMPERATURE` | `llama3.2:latest`, `http://localhost:11434/api/generate`, `0.125` |
+| **Retrieval & Threshold** | `EMBEDDING_MODEL_NAME`, `RERANKER_MODEL_NAME`, `RERANK_CONFIDENCE_THRESHOLD` | `all-MiniLM-L6-v2`, `cross-encoder/ms-marco-MiniLM-L-12-v2`, `0.70` |
 | **Chunking** | `PARENT_CHUNK_SIZE`, `PARENT_CHUNK_OVERLAP`, `CHILD_CHUNK_SIZE`, `CHILD_CHUNK_OVERLAP` | `1000`, `100`, `250`, `30` |
-| **An toàn Agent** | `MAX_AGENT_ITERATIONS`, `MAX_TOOL_CALLS`, `AGENT_TIMEOUT_SECONDS` | `8`, `6`, `480.0` |
-| **Máy chủ Web** | `HOST`, `PORT` | `127.0.0.1`, `8000` |
+| **Agent Safety** | `MAX_AGENT_ITERATIONS`, `MAX_TOOL_CALLS`, `AGENT_TIMEOUT_SECONDS` | `8`, `6`, `480.0` |
+| **Web Server** | `HOST`, `PORT` | `127.0.0.1`, `8000` |
 
-### Bước 3: Kiểm tra dữ liệu & Lập chỉ mục (nếu khởi tạo mới)
+### Step 3: Add Documents & Build Index (Fresh Setup)
 
-Đặt tài liệu nội bộ (`.pdf`, `.docx`, `.md`, `.txt`) vào thư mục `tailieu/`. Nếu chưa có dữ liệu trong `chromaBD/` hoặc muốn đồng bộ lại thủ công sau khi khởi chạy server, có thể dùng API `POST /api/documents/reindex` hoặc chạy trực tiếp pipeline ingestion:
+Place your internal documents (`.pdf`, `.docx`, `.md`, `.txt`) inside `tailieu/`. If `chromaBD/` has not been populated yet or you want to synchronize manually after starting the server, call `POST /api/documents/reindex` or run the ingestion pipeline directly:
 
 ```bash
 python -c "from app.rag.ingestion import ingest_folder; print(ingest_folder())"
 ```
 
-### Bước 4: Khởi chạy ứng dụng
+### Step 4: Launch the Application
 
 ```bash
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Truy cập giao diện Web SPA tại `http://127.0.0.1:8000` (hoặc tài liệu Swagger API tại `http://127.0.0.1:8000/docs`).
+Open the Web SPA at `http://127.0.0.1:8000` (or inspect interactive Swagger API docs at `http://127.0.0.1:8000/docs`).
 
 ---
 
-## Triển khai bằng Docker Compose
+## Docker Compose Deployment
 
-Dự án đi kèm [Dockerfile](Dockerfile) và [docker-compose.yml](docker-compose.yml) cho phép khởi chạy toàn bộ ứng dụng trên cổng `8000` chỉ với một lệnh, tự động ánh xạ hai thư mục `./tailieu` và `./chromaBD` ra ngoài máy chủ và kết nối tới `Ollama` đang chạy trên host qua `http://host.docker.internal:11434/api/generate`:
+The repository includes [Dockerfile](Dockerfile) and [docker-compose.yml](docker-compose.yml) to spin up the entire service on port `8000` with one command, mounting `./tailieu` and `./chromaBD` directly from the host while connecting to host `Ollama` via `http://host.docker.internal:11434/api/generate`:
 
 ```bash
 docker compose up -d --build
 ```
 
-Kiểm tra nhanh trạng thái sức khỏe container:
+Verify container health:
 
 ```bash
 curl http://127.0.0.1:8000/api/health
 ```
 
-Kết quả kỳ vọng trả về `"status": "healthy"`, `chromadb_connected: true`, `llm_connected: true` kèm số lượng tài liệu và tổng số chunks đã nạp.
+Expected response includes `"status": "healthy"`, `chromadb_connected: true`, `llm_connected: true`, plus indexed document and chunk counts.
 
 ---
 
 ## API Endpoints
 
-| Phương thức & Đường dẫn | Mô tả chức năng |
+| Method & Path | Description |
 | :--- | :--- |
-| `GET /` | Phục vụ giao diện Web SPA ([app/frontend/index.html](app/frontend/index.html)) |
-| `POST /api/chat` | Gửi câu hỏi tới Agent; hỗ trợ phản hồi JSON (`stream=false`) và SSE (`stream=true`) |
-| `DELETE /api/chat/session/{session_id}` | Xóa lịch sử một phiên hội thoại khỏi RAM |
-| `DELETE /api/chat/sessions` | Xóa toàn bộ các phiên hội thoại trên RAM |
-| `GET /api/documents` | Liệt kê danh sách tài liệu trong `tailieu/` kèm số chunks và dung lượng |
-| `POST /api/documents/upload` | Tải lên tài liệu mới và nạp bất đồng bộ vào `ChromaDB` + `BM25` |
-| `GET /api/documents/upload-status/{task_id}` | Kiểm tra tiến độ `%` của tác vụ tải lên bất đồng bộ |
-| `DELETE /api/documents/{file_name}` | Xóa tệp khỏi `tailieu/`, xóa vector trong `ChromaDB` và làm mới `BM25` |
-| `POST /api/documents/reindex` | Quét lại `tailieu/`, đồng bộ tệp thêm/sửa/xóa trên toàn kho |
-| `GET /api/health` | Kiểm tra kết nối `ChromaDB`, `Ollama`, số session active và số tài liệu |
-| `GET /api/metrics` | Trả về phân vị độ trễ (`P50`, `P95`), `TTFT`, uptime và tần suất gọi 6 tools |
+| `GET /` | Serves the Web SPA ([app/frontend/index.html](app/frontend/index.html)) |
+| `POST /api/chat` | Sends user queries to the Agent; supports JSON (`stream=false`) and SSE (`stream=true`) |
+| `DELETE /api/chat/session/{session_id}` | Clears a single conversation session from RAM |
+| `DELETE /api/chat/sessions` | Clears all active conversation sessions from RAM |
+| `GET /api/documents` | Lists documents in `tailieu/` with chunk counts and file sizes |
+| `POST /api/documents/upload` | Uploads a new document and ingests it asynchronously into `ChromaDB` + `BM25` |
+| `GET /api/documents/upload-status/{task_id}` | Polls `%` progress of an async document upload task |
+| `DELETE /api/documents/{file_name}` | Deletes a file from `tailieu/`, purges its `ChromaDB` vectors, and refreshes `BM25` |
+| `POST /api/documents/reindex` | Scans `tailieu/` and synchronizes added, modified, or deleted files |
+| `GET /api/health` | Checks `ChromaDB` & `Ollama` connectivity, active sessions, and document count |
+| `GET /api/metrics` | Returns latency percentiles (`P50`, `P95`), `TTFT`, uptime, and usage counts for 6 tools |
 
 ---
 
-## Kiểm thử tự động & Đánh giá Benchmark
+## Automated Testing & Benchmark Evaluation
 
-### Chạy bộ kiểm thử tự động (`pytest`)
+### Running Automated Tests (`pytest`)
 
-> Hệ thống sở hữu **29 tệp kiểm thử** (**106** unit tests trong `tests/unit/` và **60** integration tests trong `tests/integration/`):
-> - **Unit tests (`tests/unit/`)**: Chạy độc lập bằng mock hoặc tệp tạm, không phụ thuộc dữ liệu có sẵn trong `tailieu/`.
-> - **Integration tests (`tests/integration/`) & `evaluation/`**: Cần bật `Ollama (llama3.2:latest)` và đưa tài liệu phù hợp vào `tailieu/` rồi chạy lại lập chỉ mục (`ingest_folder()` hoặc `/api/documents/reindex`).
+> The test suite contains **29 test files** (**106** unit tests in `tests/unit/` and **60** integration tests in `tests/integration/`):
+> - **Unit tests (`tests/unit/`)**: Self-contained using mocks or temporary files, independent of existing files in `tailieu/`.
+> - **Integration tests (`tests/integration/`) & `evaluation/`**: Require `Ollama (llama3.2:latest)` running plus matching documents indexed in `tailieu/` (`ingest_folder()` or `/api/documents/reindex`).
 
 ```bash
-# Chạy toàn bộ Unit Tests (không cần Ollama đang chạy cho phần lớn test đơn vị)
+# Run all Unit Tests (most do not require a live Ollama instance)
 pytest tests/unit -v
 
-# Chạy kiểm thử đồng bộ V8 & Helper Convention
+# Run V8 alignment & repository helper convention tests
 pytest tests/unit/test_v8_alignment_sync.py -v
 
-# Chạy 10 ca kiểm thử bắt buộc (cần có dữ liệu đã index trong chromaBD/)
+# Run the 10 mandatory integration test cases (requires indexed chromaBD/)
 pytest tests/integration/test_mandatory_10_cases.py -v
 
-# Chạy toàn bộ Unit + Integration Tests (cần Ollama đang chạy với llama3.2:latest)
+# Run the full Unit + Integration suite (requires Ollama running llama3.2:latest)
 pytest tests -v
 ```
 
-### Chạy lại Benchmark đánh giá truy xuất (`evaluation/`)
+### Running Retrieval Benchmarks (`evaluation/`)
 
 ```bash
-# 1. Đánh giá baseline Two-Stage RAG trên 20 câu (golden_dataset_20.json)
+# 1. Baseline Two-Stage RAG evaluation across 20 queries (golden_dataset_20.json)
 python evaluation/retrieval_eval.py
 
-# 2. So sánh 3 cấu hình: Dense Only vs Hybrid RRF vs Hybrid + Cross-Encoder (30 câu)
+# 2. Compare 3 retrieval configs: Dense Only vs Hybrid RRF vs Hybrid + Cross-Encoder (30 queries)
 python evaluation/benchmark_3_configs.py
 ```
 
-### Tóm tắt kết quả tối ưu & Benchmark tiêu biểu
+### Key Optimization & Benchmark Highlights
 
-*(Số liệu đo ngày `2026-11-09` trên tập dữ liệu nền `12` tài liệu; chi tiết từng truy vấn xem tại [evaluation/](evaluation/))*
+*(Measured on `2026-11-09` over a 12-document baseline dataset; per-query logs are available in [evaluation/](evaluation/))*
 
-1. **Tối ưu 3 điểm nghẽn ([evaluation/optimization_report.md](evaluation/optimization_report.md))**:
-   - **Offline Cache (`local_files_only=True`) & Singleton**: Thời gian nạp mô hình giảm từ `198.4s` xuống `2.8s` (**~70x**).
-   - **Early Exit (`0.70`) & Đối soát thực thể (`_has_content_support`)**: Nâng tỷ lệ chặn OOD trong thử nghiệm cô lập từ `0.0%` lên `100.0%`, giảm độ trễ xử lý OOD từ `8,500 ms` xuống `120 ms` (`0` lượt gọi LLM).
-   - **Parent–Child Chunking (`250c / 1000c`) vs Flat (`500c`)**: Cải thiện `Recall@1` từ `70.0%` lên `84.6%–100.0%` và đảm bảo độ đầy đủ ngữ cảnh `100%`.
+1. **Three Core Optimizations ([evaluation/optimization_report.md](evaluation/optimization_report.md))**:
+   - **Offline Cache (`local_files_only=True`) & Singleton**: Reduced model load time from `198.4s` down to `2.8s` (**~70x**).
+   - **Early Exit (`0.70`) & Entity Verification (`_has_content_support`)**: Raised isolated OOD rejection rate from `0.0%` to `100.0%`, cutting OOD latency from `8,500 ms` to `120 ms` (`0` LLM calls).
+   - **Parent–Child Chunking (`250c / 1000c`) vs Flat (`500c`)**: Improved `Recall@1` from `70.0%` to `84.6%–100.0%` with `100%` context completeness.
 
-2. **So sánh 3 cấu hình trên `golden_dataset_30.json` ([evaluation/retrieval_benchmark_report.md](evaluation/retrieval_benchmark_report.md))**:
+2. **Three-Configuration Comparison on `golden_dataset_30.json` ([evaluation/retrieval_benchmark_report.md](evaluation/retrieval_benchmark_report.md))**:
 
-| Cấu hình truy xuất | `Recall@1` | `Recall@3` | `MRR` | `Keyword Match` | `OOD Rejection` | `Avg Latency` |
+| Retrieval Configuration | `Recall@1` | `Recall@3` | `MRR` | `Keyword Match` | `OOD Rejection` | `Avg Latency` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Config A**: Dense Vector Only | `84.6%` | `100.0%` | `0.9038` | `42.3%` | `0.0%` | `41.7 ms` |
 | **Config B**: Hybrid (`Dense + BM25 + RRF`) | `100.0%` | `100.0%` | `1.0000` | `38.5%` | `0.0%` | `37.3 ms` |
@@ -347,8 +352,15 @@ python evaluation/benchmark_3_configs.py
 
 ---
 
-## Ghi chú thiết kế & Giới hạn kỹ thuật
+## Design Notes & Technical Limitations
 
-- **Tối ưu thực thi cho LLM 3B cục bộ**: Với các câu hỏi so sánh 2 tài liệu/dự án viết rõ 2 đối tượng (`Compare X and Y`), hệ thống rẽ nhánh sang `_execute_parallel_comparison` (truy xuất từng đối tượng rồi gọi `Ollama` tổng hợp một lần) để tránh lỗi lồng chuỗi JSON thường gặp khi chạy mô hình nhỏ qua nhiều vòng `ReAct`. Các câu hỏi đối chiếu tự do không tách sẵn 2 vế vẫn đi vào vòng lặp `ReAct` (`Bước 4`).
-- **Đánh đổi giữa tốc độ CPU và phòng thủ OOD**: Cross-Encoder (`ms-marco-MiniLM-L-12-v2`) chạy trên CPU làm độ trễ trung bình tăng lên `~2.3s` ở bước truy xuất và siết chặt một số câu diễn đạt khó trong miền, nhưng cần thiết để chặn các câu hỏi ngoài kho tài liệu (`OOD`).
-- **Bộ nhớ phiên tạm thời**: `SessionManager` lưu lịch sử hội thoại trên RAM; khi khởi động lại máy chủ, danh sách phiên sẽ được làm mới.
+- **Execution Tuning for Local 3B LLMs**: For explicit two-target comparison prompts (`Compare X and Y`), execution routes through `_execute_parallel_comparison` (fetching both targets first and invoking `Ollama` once for synthesis) to avoid nested-JSON formatting failures common in small local models across multi-turn `ReAct` loops. Open-ended comparisons without two explicit targets still route through `ReAct` (`Step 4`).
+- **CPU Latency vs. OOD Protection Trade-off**: Running the Cross-Encoder (`ms-marco-MiniLM-L-12-v2`) on CPU adds `~2.3s` average retrieval latency and tightens boundaries on harder in-domain paraphrases, but is essential to prevent OOD hallucination.
+- **Ephemeral Session Memory**: `SessionManager` stores conversation history in RAM; restarting the server clears active sessions.
+
+---
+
+## License & Support
+
+- Released under the **[MIT License](LICENSE)** — Copyright (c) 2026 **Bui Xuan Vinh (`Vinh007`)**.
+- Contributions, issues, and pull requests are welcome. If you find this project useful, please consider giving it a **Star ⭐** on GitHub!
