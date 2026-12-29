@@ -4,6 +4,8 @@
 
 **Tech Stack:** `Python 3.11+` · `FastAPI` · `Ollama (llama3.2:latest)` · `ChromaDB` · `BM25` · `Cross-Encoder` · `Docker Compose` · `100% Pure Offline` · [`MIT License`](LICENSE)
 
+**Agent Skill (Free):** Compatible with Claude Code, Cursor, Codex & Gemini CLI — [View on Agensi](https://www.agensi.io/skills/enterprise-agentic-rag) · [Creator Profile](https://www.agensi.io/creators/vinh007)
+
 > **100% Pure Offline Agentic RAG & Autonomous Tool-Calling Assistant**  
 > An enterprise knowledge assistant running completely offline (**Zero Cloud Dependency**) on a local **Ollama (`llama3.2:latest`)** model, combining a **Two-Stage Hybrid RAG** pipeline (`ChromaDB` + `BM25Okapi` + `RRF` + `Cross-Encoder`), a **Semantic Vector Router** (`< 10ms`), a **`ReAct` reasoning loop** guarded against hallucination (**Early Exit at threshold `0.70`**), and a **Web SPA** with **SSE Streaming**.
 
@@ -191,6 +193,11 @@ Enterprise Agentic Knowledge Assistant/
 │   ├── initial_recall_report.md       # Task 1.5 report (20 queries)
 │   ├── retrieval_benchmark_report.md  # 3-config comparison report (30 queries)
 │   └── optimization_report.md         # Before/After report for 3 major optimizations
+├── skill/
+│   └── enterprise-agentic-rag/
+│       ├── SKILL.md                   # Self-contained Agent Skill specification (Agensi / MCP)
+│       └── scripts/
+│           └── query_assistant.py     # Stdlib-only localhost CLI bridge for AI agents
 └── tests/
     ├── unit/                          # 19 unit test files (106 test functions)
     └── integration/                   # 10 integration test files (60 test functions)
@@ -363,4 +370,5 @@ python evaluation/benchmark_3_configs.py
 ## License & Support
 
 - Released under the **[MIT License](LICENSE)** — Copyright (c) 2026 **Bui Xuan Vinh (`Vinh007`)**.
+- Also packaged as a **Free ($0) Agent Skill** on Agensi: [Enterprise Agentic RAG](https://www.agensi.io/skills/enterprise-agentic-rag) ([Creator Profile](https://www.agensi.io/creators/vinh007)).
 - Contributions, issues, and pull requests are welcome. If you find this project useful, please consider giving it a **Star ⭐** on GitHub!

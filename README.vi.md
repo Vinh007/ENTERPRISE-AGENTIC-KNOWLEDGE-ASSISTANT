@@ -4,6 +4,8 @@
 
 **Tech Stack:** `Python 3.11+` · `FastAPI` · `Ollama (llama3.2:latest)` · `ChromaDB` · `BM25` · `Cross-Encoder` · `Docker Compose` · `100% Pure Offline` · [`MIT License`](LICENSE)
 
+**Agent Skill (Miễn phí):** Hỗ trợ Claude Code, Cursor, Codex & Gemini CLI — [Xem trên Agensi](https://www.agensi.io/skills/enterprise-agentic-rag) · [Hồ sơ Creator](https://www.agensi.io/creators/vinh007)
+
 > **100% Pure Offline Agentic RAG & Autonomous Tool-Calling Assistant**  
 > Trợ lý tri thức doanh nghiệp vận hành hoàn toàn ngoại tuyến (**Zero Cloud Dependency**) trên nền mô hình cục bộ **Ollama (`llama3.2:latest`)**, kết hợp đường ống **Two-Stage Hybrid RAG** (`ChromaDB` + `BM25Okapi` + `RRF` + `Cross-Encoder`), **Semantic Vector Router** (`< 10ms`), vòng suy luận **`ReAct` Agent** kèm lớp phòng vệ chống ảo giác (**Early Exit ở ngưỡng `0.70`**) và giao diện **Web SPA** hỗ trợ **SSE Streaming**.
 
@@ -191,6 +193,11 @@ Enterprise Agentic Knowledge Assistant/
 │   ├── initial_recall_report.md       # Báo cáo Task 1.5 (20 câu)
 │   ├── retrieval_benchmark_report.md  # Báo cáo so sánh 3 cấu hình (30 câu)
 │   └── optimization_report.md         # Báo cáo 3 tối ưu hóa Before/After
+├── skill/
+│   └── enterprise-agentic-rag/
+│       ├── SKILL.md                   # Đặc tả Agent Skill tự chứa (Agensi / MCP)
+│       └── scripts/
+│           └── query_assistant.py     # Công cụ CLI gọi API cục bộ (chỉ dùng thư viện chuẩn)
 └── tests/
     ├── unit/                          # 19 tệp kiểm thử đơn vị (106 test functions)
     └── integration/                   # 10 tệp kiểm thử tích hợp (60 test functions)
@@ -363,4 +370,5 @@ python evaluation/benchmark_3_configs.py
 ## Giấy phép & Đóng góp
 
 - Phát hành miễn phí dưới giấy phép **[MIT License](LICENSE)** — Copyright (c) 2026 **Bui Xuan Vinh (`Vinh007`)**.
+- Phiên bản **Agent Skill miễn phí ($0)** đã phát hành trên Agensi: [Enterprise Agentic RAG](https://www.agensi.io/skills/enterprise-agentic-rag) ([Hồ sơ Creator](https://www.agensi.io/creators/vinh007)).
 - Mọi đóng góp (Pull Request, Issue, đề xuất cải tiến) đều được hoan nghênh. Nếu dự án hữu ích với bạn, hãy tặng repo một **Star ⭐** nhé!
